@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Radio Conexzion: señales de música en directo para acompañar las conversaciones de la comunidad.">
+  <meta name="theme-color" content="#f4f5fa">
+  <title>Radio · Conexzion Crew</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="radio">
+  <a class="skip-link" href="#main">Saltar al contenido principal</a>
+  <div id="app-header"></div>
+
+  <div class="page-grid page-grid-radio container">
+    <aside class="sidebar" id="app-sidebar" data-sidebar aria-label="Menú de categorías"></aside>
+
+    <main class="radio-main" id="main">
+      <section class="radio-hero" aria-labelledby="radio-hero-title">
+        <div class="radio-hero-copy">
+          <span class="eyebrow"><span class="live-dot"></span> Radio Conexzion · En directo</span>
+          <h1 id="radio-hero-title">Música para <span>seguir conectando.</span></h1>
+          <p>Una selección de emisoras independientes para acompañar tus conversaciones, tus ideas y esos ratos de calma frente a la pantalla.</p>
+          <div class="radio-hero-actions">
+            <button class="btn btn-primary" type="button" data-radio-toggle data-radio-label-play="Escuchar ahora" data-radio-label-pause="Pausar radio">
+              <span data-radio-play-icon></span>
+              <span data-radio-toggle-label>Escuchar ahora</span>
+            </button>
+            <a class="btn btn-soft" href="#radio-stations">Cambiar emisora</a>
+          </div>
+          <div class="radio-hero-meta" aria-label="Datos de la radio">
+            <span><strong data-radio-station-total>5</strong> señales</span>
+            <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Audio en directo</span>
+            <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Disponible 24/7</span>
+          </div>
+        </div>
+
+        <div class="radio-hero-art" aria-hidden="true">
+          <span class="radio-pulse radio-pulse-one"></span>
+          <span class="radio-pulse radio-pulse-two"></span>
+          <div class="radio-disc">
+            <img src="assets/logo.png" alt="" width="240" height="240" decoding="async">
+          </div>
+          <span class="radio-on-air"><span class="live-dot"></span> On air</span>
+        </div>
+      </section>
+
+      <section class="radio-player-card" id="radio-player" aria-labelledby="radio-player-title">
+        <div class="radio-player-head">
+          <div class="radio-art" data-radio-art aria-hidden="true">
+            <img src="assets/logo.png" alt="" width="240" height="240" decoding="async">
+          </div>
+          <div class="radio-now-copy">
+            <p class="eyebrow">Ahora en directo</p>
+            <h2 id="radio-player-title" data-radio-name>Radio Conexzion Crew</h2>
+            <p data-radio-tagline>La señal oficial de la comunidad: música y voces las 24 horas.</p>
+            <div class="radio-now-meta">
+              <span class="live-pill"><span></span> En vivo</span>
+              <span data-radio-genre>Comunidad</span>
+              <span data-radio-bitrate>128 kbps MP3</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="radio-player-controls">
+          <button class="radio-play-btn" type="button" data-radio-toggle aria-label="Reproducir radio">
+            <span data-radio-play-icon></span>
+          </button>
+
+          <div class="radio-control-body">
+            <div class="radio-control-row">
+              <p class="radio-status" data-radio-status aria-live="polite">Listo para sintonizar.</p>
+              <span class="radio-live-tag"><span class="live-dot"></span> Emisión en directo</span>
+            </div>
+            <div class="radio-volume">
+              <button class="radio-mute-btn" type="button" data-radio-mute aria-label="Silenciar radio">
+                <span data-radio-volume-icon></span>
+              </button>
+              <input type="range" min="0" max="100" step="1" value="80" data-radio-volume aria-label="Volumen de la radio">
+              <span class="radio-volume-label" data-radio-volume-label>80%</span>
+            </div>
+          </div>
+
+          <div class="radio-eq" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="radio-stations" aria-labelledby="radio-stations-title">
+        <div class="radio-section-head">
+          <div>
+            <p class="eyebrow">Señales disponibles</p>
+            <h2 id="radio-stations-title">Elige tu frecuencia</h2>
+          </div>
+          <span class="radio-station-count" data-radio-station-total-label>5 emisoras en directo</span>
+        </div>
+        <div class="radio-stations-grid" id="radio-station-grid"></div>
+      </section>
+
+      <section class="radio-community-card" aria-labelledby="radio-community-title">
+        <span class="radio-community-icon" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5Z"/></svg>
+        </span>
+        <div class="radio-community-copy">
+          <p class="eyebrow">La radio también es conversación</p>
+          <h2 id="radio-community-title">¿Qué estás escuchando?</h2>
+          <p>Comparte un descubrimiento musical, abre un hilo sobre tu emisora favorita o propón la próxima señal para la comunidad.</p>
+        </div>
+        <button class="btn btn-primary" type="button" data-action="new-post">Compartir en la comunidad</button>
+      </section>
+    </main>
+
+    <aside class="right-rail" id="radio-rail" aria-label="Información de la radio"></aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="Conexzion Crew, ir al inicio">
+          <span class="brand-mark" aria-hidden="true">
+            <img class="brand-logo" src="assets/logo.png" alt="" width="240" height="240" decoding="async">
+          </span>
+          <span class="brand-copy"><span class="brand-name">conexzion</span><span class="brand-tagline">crew</span></span>
+        </a>
+        <p>Un lugar para compartir lo que sabes<br>y aprender de quienes te rodean.</p>
+      </div>
+      <nav class="footer-links" aria-label="Enlaces del pie de página">
+        <div>
+          <strong>Comunidad</strong>
+          <a href="index.html?category=general">General</a>
+          <a href="index.html?category=preguntas">Preguntas</a>
+          <a href="index.html?category=eventos">Eventos</a>
+        </div>
+        <div>
+          <strong>Explorar</strong>
+          <a href="radio.html">Radio</a>
+          <a href="index.html?sort=popular">Temas populares</a>
+          <a href="profile.html">Mi perfil</a>
+        </div>
+      </nav>
+      <div class="footer-bottom">
+        <span>© <span data-current-year>2026</span> Conexzion Crew. Proyecto demostrativo.</span>
+        <span class="footer-tech">HTML5 · CSS3 · JavaScript puro</span>
+      </div>
+    </div>
+  </footer>
+
+  <audio id="radio-audio" preload="none"></audio>
+
+  <script src="js/app.js"></script>
+  <script src="js/radio.js"></script>
+</body>
+</html>
