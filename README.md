@@ -86,25 +86,6 @@ Funciona en GitHub Pages, Netlify, Vercel, Cloudflare Pages, hosting compartido,
 
 > **Importante:** las publicaciones se guardan en el **LocalStorage del navegador** de cada persona. Eso significa que se ven al momento y se mantienen al actualizar la página en ese mismo navegador/dispositivo, pero **no se comparten entre dispositivos ni entre usuarios distintos**. Para que varios usuarios vean las mismas publicaciones en tiempo real haría falta un backend/base de datos (por ejemplo Supabase, Firebase o una API propia). `server.py` queda en la carpeta solo como referencia local, pero no es necesario para esta versión.
 
-## Cuenta de demostración
-
-```text
-Correo:     demo@conexzion.local
-Contraseña: Demo1234!
-Usuario:    @valen
-```
-
-La página de inicio de sesión incluye el botón **«Usar esta cuenta»** para rellenar los datos automáticamente. También puedes crear una cuenta nueva desde `register.html`.
-
-## Cuenta de administración
-
-```text
-Usuario:    @sanko
-Nombre:     Sanko
-Correo:     jahlice.selector@gmail.com
-Contraseña: Rockshock00123
-Rol:        Administrador/a
-```
 
 La cuenta se crea automáticamente al cargar la aplicación, incluso si ya existían datos guardados de una versión anterior. Se puede entrar con el correo o con el usuario `sanko`.
 
