@@ -1,19 +1,30 @@
 #!/usr/bin/env python3
-"""Servidor local de Conexzion Crew.
+"""Servidor de Conexzion Crew.
 
 Sirve los archivos del foro y expone una API mínima para guardar las
 publicaciones en `data/posts.json`:
 
-    GET /api/posts  -> { ok, exists, count, posts }
-    PUT /api/posts  -> guarda { posts: [...] }
+    GET /api/posts    -> { ok, exists, count, posts }
+    PUT /api/posts    -> guarda { posts: [...] }
+    GET /api/health   -> { ok, posts, storage }
 
 No usa dependencias externas: solo la biblioteca estándar de Python.
+
+Configuración por variables de entorno (útil en un host):
+
+    HOST      interfaz de escucha (por defecto 0.0.0.0)
+    PORT      puerto (por defecto 8000; muchos hosts lo definen solos)
+    DATA_DIR  carpeta donde guardar posts.json (por defecto ./data)
+
+También se puede pasar el puerto como primer argumento:
+`python3 server.py 8000`.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import signal
 import sys
 import tempfile
 import threading
@@ -24,10 +35,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent
-DATA_DIR = ROOT / "data"
+DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data")).expanduser().resolve()
 POSTS_FILE = DATA_DIR / "posts.json"
 API_PATH = "/api/posts"
+HEALTH_PATH = "/api/health"
 MAX_BODY_BYTES = 25 * 1024 * 1024
+DEFAULT_PORT = 8000
+DEFAULT_HOST = "0.0.0.0"
 STORE_LOCK = threading.Lock()
 
 
@@ -141,8 +155,12 @@ class ForumRequestHandler(SimpleHTTPRequestHandler):
         self.send_error(HTTPStatus.NOT_FOUND)
 
     def do_GET(self) -> None:
-        if self.api_path() == API_PATH:
+        path = self.api_path()
+        if path == API_PATH:
             self.handle_get_posts()
+            return
+        if path == HEALTH_PATH:
+            self.handle_health()
             return
         super().do_GET()
 
@@ -164,6 +182,20 @@ class ForumRequestHandler(SimpleHTTPRequestHandler):
         self.send_json(
             HTTPStatus.OK,
             {"ok": True, "exists": exists, "count": len(posts), "posts": posts},
+        )
+
+    def handle_health(self) -> None:
+        try:
+            posts, exists = PostsStore.read()
+        except RuntimeError:
+            self.send_json(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                {"ok": False, "posts": 0, "exists": False},
+            )
+            return
+        self.send_json(
+            HTTPStatus.OK,
+            {"ok": True, "posts": len(posts), "exists": exists},
         )
 
     def handle_put_posts(self) -> None:
@@ -214,20 +246,52 @@ class ForumRequestHandler(SimpleHTTPRequestHandler):
         )
 
 
+def parse_port(value: str) -> int:
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        print(f"Puerto no válido: {value}", file=sys.stderr)
+        raise SystemExit(2)
+    if not 1 <= port <= 65535:
+        print(f"El puerto debe estar entre 1 y 65535: {value}", file=sys.stderr)
+        raise SystemExit(2)
+    return port
+
+
 def main() -> None:
-    port = 8000
+    # Prioridad: argumento de consola > variable PORT > 8000.
+    port = DEFAULT_PORT
+    if os.environ.get("PORT"):
+        port = parse_port(os.environ["PORT"])
     if len(sys.argv) > 1:
-        try:
-            port = int(sys.argv[1])
-        except ValueError:
-            print(f"Puerto no válido: {sys.argv[1]}", file=sys.stderr)
-            raise SystemExit(2)
+        port = parse_port(sys.argv[1])
+
+    host = (os.environ.get("HOST") or DEFAULT_HOST).strip()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    server = ThreadingHTTPServer(("127.0.0.1", port), ForumRequestHandler)
-    print("Conexzion Crew · servidor local")
-    print(f"Foro:          http://localhost:{port}/index.html")
+
+    try:
+        server = ThreadingHTTPServer((host, port), ForumRequestHandler)
+    except OSError as error:
+        print(f"No se pudo abrir {host}:{port}: {error}", file=sys.stderr)
+        raise SystemExit(1)
+
+    # En un host (Docker, Render, Railway…) el proceso recibe SIGTERM al
+    # reiniciarse. Lo convertimos en un apagado ordenado.
+    def request_stop(signum, frame):  # noqa: ARG001
+        raise KeyboardInterrupt
+
+    try:
+        signal.signal(signal.SIGTERM, request_stop)
+    except (AttributeError, ValueError):
+        pass
+
+    shown_host = "localhost" if host in ("0.0.0.0", "::") else host
+    print("Conexzion Crew · servidor")
+    print(f"Escuchando en:  http://{shown_host}:{port}")
     print(f"Publicaciones: {POSTS_FILE}")
+    if host == "0.0.0.0":
+        print("Acepta conexiones de la red local y de Internet si el puerto está abierto.")
     print("Detén el servidor con Ctrl + C.")
     try:
         server.serve_forever()

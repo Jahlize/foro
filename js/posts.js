@@ -988,7 +988,7 @@
     }
 
     if (!(await Forum.savePosts(posts))) {
-      Forum.toast('No se pudo guardar el me gusta en el servidor.', 'error');
+      Forum.toast('No se pudo guardar el me gusta. Revisa el espacio disponible en este navegador.', 'error');
       return;
     }
 
@@ -1029,7 +1029,7 @@
     else comment.likes.push(user.id);
 
     if (!(await Forum.savePosts(posts))) {
-      Forum.toast('No se pudo guardar el me gusta en el servidor.', 'error');
+      Forum.toast('No se pudo guardar el me gusta. Revisa el espacio disponible en este navegador.', 'error');
       return;
     }
 
@@ -1085,7 +1085,7 @@
     }
 
     if (!(await Forum.savePosts(posts))) {
-      Forum.toast('No se pudo guardar el comentario en el servidor.', 'error');
+      Forum.toast('No se pudo guardar el comentario. Revisa el espacio disponible en este navegador.', 'error');
       return false;
     }
     if (notification) Forum.createNotification(notification);
@@ -1117,7 +1117,7 @@
     const index = ref.siblings.indexOf(ref.comment);
     if (index >= 0) ref.siblings.splice(index, 1);
     if (!(await Forum.savePosts(posts))) {
-      Forum.toast('No se pudo eliminar el comentario en el servidor.', 'error');
+      Forum.toast('No se pudo eliminar el comentario. Revisa el espacio disponible en este navegador.', 'error');
       return;
     }
     updateCommentCounters(post);
@@ -1144,7 +1144,7 @@
 
     const posts = Forum.getPosts().filter((item) => item.id !== postId);
     if (!(await Forum.savePosts(posts))) {
-      Forum.toast('No se pudo eliminar la publicación en el servidor.', 'error');
+      Forum.toast('No se pudo eliminar la publicación. Revisa el espacio disponible en este navegador.', 'error');
       return;
     }
     removeDraftsForPost(postId);
@@ -1796,7 +1796,7 @@
     }
 
     if (!(await persistPosts(posts, savedPost))) {
-      setComposerError('No se pudo guardar la publicación en el servidor. Comprueba que server.py esté en marcha y vuelve a intentarlo.');
+      setComposerError('No se pudo guardar la publicación. Revisa el espacio disponible o prueba con imágenes más ligeras.');
       return;
     }
 
@@ -2730,6 +2730,23 @@
     if (page === 'profile') initProfile();
   });
 
+  function refreshPosts() {
+    const page = document.body.dataset.page;
+    if (page === 'index') {
+      renderHome();
+      if (state.openPostId) renderPostDetail(state.openPostId);
+      if (typeof Forum.renderHeader === 'function') Forum.renderHeader();
+    }
+    if (page === 'profile') {
+      if (state.profileUser) {
+        state.profileUser = Forum.getUser(state.profileUser.id) || state.profileUser;
+      }
+      renderProfile();
+      if (state.openPostId) renderPostDetail(state.openPostId);
+      if (typeof Forum.renderHeader === 'function') Forum.renderHeader();
+    }
+  }
+
   // Exposición útil para depuración y para el resto de módulos.
   Forum.posts = {
     renderHome,
@@ -2737,6 +2754,8 @@
     openPost,
     openComposer,
     commentCount,
-    getPost
+    getPost,
+    refresh: refreshPosts
   };
+  Forum.refreshPosts = refreshPosts;
 })();
