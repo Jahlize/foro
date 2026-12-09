@@ -398,7 +398,7 @@ textarea {
   color: #fff;
   background:
     radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.3), transparent 42%),
-    linear-gradient(145deg, var(--avatar-color, #6558e8), color-mix(in srgb, var(--avatar-color, #6558e8) 72%, #16122e));
+    linear-gradient(145deg, var(--avatar-color, #6558e8), #16122e);
   box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.1);
   font-size: 13px;
   font-weight: 800;
@@ -1082,7 +1082,7 @@ textarea {
   flex: 0 0 auto;
   border-radius: 9px;
   color: var(--cat-color, var(--brand));
-  background: color-mix(in srgb, var(--cat-color, var(--brand)) 11%, #fff);
+  background: #fff;
 }
 
 .category-icon .icon {
@@ -1245,7 +1245,7 @@ textarea {
   background-size: 18px 18px;
   content: "";
   opacity: 0.35;
-  mask-image: linear-gradient(90deg, transparent, #000);
+  background: #000;
 }
 
 .welcome-glow {
@@ -1743,10 +1743,10 @@ textarea {
   padding: 0 9px;
   flex: 0 0 auto;
   margin-left: auto;
-  border: 1px solid color-mix(in srgb, var(--cat-color, var(--brand)) 16%, #fff);
+  border: 1px solid #fff;
   border-radius: 8px;
   color: var(--cat-color, var(--brand));
-  background: color-mix(in srgb, var(--cat-color, var(--brand)) 8%, #fff);
+  background: #fff;
   font-size: 9.5px;
   font-weight: 750;
   overflow: hidden;
@@ -1756,8 +1756,8 @@ textarea {
 }
 
 .category-badge:hover {
-  border-color: color-mix(in srgb, var(--cat-color, var(--brand)) 32%, #fff);
-  background: color-mix(in srgb, var(--cat-color, var(--brand)) 12%, #fff);
+  border-color: #fff;
+  background: #fff;
 }
 
 .category-badge .icon {
@@ -2982,7 +2982,7 @@ select.input {
     linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 54px 54px;
-  mask-image: radial-gradient(circle at 62% 40%, #000, transparent 74%);
+  background: radial-gradient(circle at 62% 40%, #000, #1e1e2f 74%);
   pointer-events: none;
 }
 
@@ -3466,7 +3466,7 @@ select.input {
   background-size: 17px 17px;
   content: "";
   opacity: 0.5;
-  mask-image: linear-gradient(90deg, #000, transparent 90%);
+  background: linear-gradient(90deg, #000, #1a1a2e 90%);
 }
 
 .profile-cover::after {
@@ -4994,7 +4994,7 @@ select.input {
   background-size: 18px 18px;
   content: "";
   opacity: 0.42;
-  mask-image: linear-gradient(90deg, #000, transparent 74%);
+  background: linear-gradient(90deg, #000, #1a1a2e 74%);
 }
 
 .radio-hero::after {
@@ -5224,7 +5224,7 @@ body.is-radio-playing .radio-disc {
   border-radius: 18px;
   background:
     radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.34), transparent 36%),
-    linear-gradient(145deg, var(--station-color, #7567ef), color-mix(in srgb, var(--station-color, #7567ef) 58%, #17132f));
+    linear-gradient(145deg, var(--station-color, #7567ef), #17132f);
   box-shadow: 0 14px 26px -18px rgba(56, 42, 153, 0.8);
 }
 
@@ -5580,7 +5580,7 @@ body.is-radio-playing .radio-disc {
   color: #fff;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.34), transparent 42%),
-    linear-gradient(145deg, var(--station-color, var(--brand)), color-mix(in srgb, var(--station-color, var(--brand)) 60%, #17132f));
+    linear-gradient(145deg, var(--station-color, var(--brand)), #17132f);
   box-shadow: inset 0 -5px 12px rgba(0, 0, 0, 0.13);
 }
 
@@ -5723,7 +5723,7 @@ body.is-radio-playing .radio-disc {
   color: #fff;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.3), transparent 42%),
-    linear-gradient(145deg, var(--station-color, #7567ef), color-mix(in srgb, var(--station-color, #7567ef) 58%, #17132f));
+    linear-gradient(145deg, var(--station-color, #7567ef), #17132f);
 }
 
 .radio-rail-art .icon {
@@ -5799,7 +5799,7 @@ body.is-radio-playing .radio-disc {
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--station-color, var(--brand));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--station-color, var(--brand)) 14%, transparent);
+  box-shadow: 0 0 0 3px #7567ef;
 }
 
 .radio-rail-item > span:nth-child(2) {
