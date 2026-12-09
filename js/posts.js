@@ -971,7 +971,7 @@
     if (stat) stat.textContent = liked;
   }
 
-  function handleLikePost(postId) {
+  async function handleLikePost(postId) {
     if (!Forum.requireAuth('Inicia sesión para reaccionar a las publicaciones.')) return;
     const posts = Forum.getPosts();
     const post = posts.find((item) => item.id === postId);
@@ -979,10 +979,20 @@
     if (!post || !user) return;
     post.likes = Array.isArray(post.likes) ? post.likes : [];
     const index = post.likes.indexOf(user.id);
+    let notifyAuthor = false;
     if (index >= 0) {
       post.likes.splice(index, 1);
     } else {
       post.likes.push(user.id);
+      notifyAuthor = true;
+    }
+
+    if (!(await Forum.savePosts(posts))) {
+      Forum.toast('No se pudo guardar el me gusta en el servidor.', 'error');
+      return;
+    }
+
+    if (notifyAuthor) {
       const alreadyNotified = Forum.getNotifications(post.authorId).some(
         (notification) =>
           !notification.read &&
@@ -999,12 +1009,12 @@
         });
       }
     }
-    Forum.savePosts(posts);
+
     syncLikeButtons(post);
     renderRightRail();
   }
 
-  function handleLikeComment(postId, commentId) {
+  async function handleLikeComment(postId, commentId) {
     if (!Forum.requireAuth('Inicia sesión para reaccionar a los comentarios.')) return;
     const posts = Forum.getPosts();
     const post = posts.find((item) => item.id === postId);
@@ -1017,7 +1027,11 @@
     const index = comment.likes.indexOf(user.id);
     if (index >= 0) comment.likes.splice(index, 1);
     else comment.likes.push(user.id);
-    Forum.savePosts(posts);
+
+    if (!(await Forum.savePosts(posts))) {
+      Forum.toast('No se pudo guardar el me gusta en el servidor.', 'error');
+      return;
+    }
 
     document.querySelectorAll(`[data-action="like-comment"][data-comment-id="${commentId}"]`).forEach((button) => {
       const liked = comment.likes.includes(user.id);
@@ -1028,7 +1042,7 @@
     });
   }
 
-  function addComment(postId, parentId, text) {
+  async function addComment(postId, parentId, text) {
     const user = currentUser();
     const posts = Forum.getPosts();
     const post = posts.find((item) => item.id === postId);
@@ -1041,6 +1055,7 @@
       likes: [],
       replies: []
     };
+    let notification = null;
 
     if (parentId) {
       const ref = findComment(post, parentId);
@@ -1050,27 +1065,30 @@
       }
       ref.comment.replies = Array.isArray(ref.comment.replies) ? ref.comment.replies : [];
       ref.comment.replies.push(comment);
-      Forum.createNotification({
+      notification = {
         userId: ref.comment.authorId,
         actorId: user.id,
         type: 'reply',
         postId: post.id,
         commentId: comment.id
-      });
+      };
     } else {
       post.comments = Array.isArray(post.comments) ? post.comments : [];
       post.comments.push(comment);
-      Forum.createNotification({
+      notification = {
         userId: post.authorId,
         actorId: user.id,
         type: 'comment',
         postId: post.id,
         commentId: comment.id
-      });
+      };
     }
 
-    const ok = Forum.savePosts(posts);
-    if (!ok) return false;
+    if (!(await Forum.savePosts(posts))) {
+      Forum.toast('No se pudo guardar el comentario en el servidor.', 'error');
+      return false;
+    }
+    if (notification) Forum.createNotification(notification);
     updateCommentCounters(post);
     renderRightRail();
     renderPostDetail(post.id);
@@ -1098,8 +1116,8 @@
     if (!confirmed) return;
     const index = ref.siblings.indexOf(ref.comment);
     if (index >= 0) ref.siblings.splice(index, 1);
-    if (!Forum.savePosts(posts)) {
-      Forum.toast('No se pudo eliminar el comentario. Revisa el espacio disponible.', 'error');
+    if (!(await Forum.savePosts(posts))) {
+      Forum.toast('No se pudo eliminar el comentario en el servidor.', 'error');
       return;
     }
     updateCommentCounters(post);
@@ -1125,8 +1143,8 @@
     if (!confirmed) return;
 
     const posts = Forum.getPosts().filter((item) => item.id !== postId);
-    if (!Forum.savePosts(posts)) {
-      Forum.toast('No se pudo eliminar la publicación. Revisa el espacio disponible.', 'error');
+    if (!(await Forum.savePosts(posts))) {
+      Forum.toast('No se pudo eliminar la publicación en el servidor.', 'error');
       return;
     }
     removeDraftsForPost(postId);
@@ -1663,10 +1681,10 @@
   // Guarda la lista de publicaciones y comprueba que la escritura llegó a
   // LocalStorage. Si no cabe, reduce las imágenes y vuelve a intentarlo.
   async function persistPosts(posts, targetPost) {
-    const attemptSave = () =>
-      Forum.savePosts(posts, { silent: true }) && verifyPostPersisted(targetPost);
+    const attemptSave = async () =>
+      (await Forum.savePosts(posts, { silent: true })) && verifyPostPersisted(targetPost);
 
-    if (attemptSave()) return true;
+    if (await attemptSave()) return true;
     if (!targetPost || !Array.isArray(targetPost.images) || !targetPost.images.length) return false;
 
     const attempts = [
@@ -1677,7 +1695,7 @@
       targetPost.images = await Promise.all(
         targetPost.images.map((src) => reencodePostImage(src, attempt.maxSide, attempt.quality))
       );
-      if (attemptSave()) return true;
+      if (await attemptSave()) return true;
     }
     return false;
   }
@@ -1778,7 +1796,7 @@
     }
 
     if (!(await persistPosts(posts, savedPost))) {
-      setComposerError('No se pudo guardar la publicación. Prueba con menos imágenes o imágenes más ligeras.');
+      setComposerError('No se pudo guardar la publicación en el servidor. Comprueba que server.py esté en marcha y vuelve a intentarlo.');
       return;
     }
 
@@ -2362,7 +2380,7 @@
      Formularios de comentarios
      ------------------------------------------------------------------------ */
 
-  function handleCommentSubmit(event) {
+  async function handleCommentSubmit(event) {
     event.preventDefault();
     const form = event.target.closest('[data-comment-form]');
     if (!form) return;
@@ -2381,7 +2399,7 @@
       textarea.focus();
       return;
     }
-    const ok = addComment(postId, parentId, text);
+    const ok = await addComment(postId, parentId, text);
     if (ok) {
       Forum.toast(parentId ? 'Tu respuesta se publicó.' : 'Tu comentario se publicó.', 'success');
     }

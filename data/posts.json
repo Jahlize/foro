@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "savedAt": "2026-12-09T02:38:10Z",
+  "count": 8,
+  "posts": [
+    {
+      "id": "seed-1",
+      "authorId": "user-valentina",
+      "category": "general",
+      "title": "¿Qué proyecto estás construyendo esta semana?",
+      "content": "Me encanta empezar la semana conociendo lo que hace la comunidad.\n\nCuéntanos: ¿en qué estás trabajando? Puede ser un proyecto personal, una idea que todavía no tiene forma o ese pequeño hábito que estás intentando mantener.\n\nNo importa si está terminado o recién empieza. A veces compartir una idea es el primer paso para hacerla realidad. ✨",
+      "createdAt": "2026-12-09T01:53:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-mateo",
+        "user-lucia",
+        "user-sofia"
+      ],
+      "comments": [
+        {
+          "id": "comment-1-1",
+          "authorId": "user-mateo",
+          "content": "Estoy construyendo una pequeña herramienta para organizar lecturas. La idea nació de mi propio caos con las pestañas abiertas. 😅",
+          "createdAt": "2026-12-09T02:07:05.137Z",
+          "likes": [
+            "user-valentina",
+            "user-lucia"
+          ],
+          "replies": [
+            {
+              "id": "comment-1-1-1",
+              "authorId": "user-valentina",
+              "content": "¡Me encanta! Justo necesito algo así. ¿La vas a compartir cuando esté lista?",
+              "createdAt": "2026-12-09T02:15:05.137Z",
+              "likes": [
+                "user-mateo"
+              ],
+              "replies": []
+            }
+          ]
+        },
+        {
+          "id": "comment-1-2",
+          "authorId": "user-lucia",
+          "content": "Yo estoy preparando una serie de ilustraciones sobre hábitos creativos. Llevo tres meses y por fin veo la luz al final del túnel.",
+          "createdAt": "2026-12-09T02:19:05.137Z",
+          "likes": [
+            "user-valentina",
+            "user-diego"
+          ],
+          "replies": []
+        }
+      ]
+    },
+    {
+      "id": "seed-2",
+      "authorId": "user-mateo",
+      "category": "noticias",
+      "title": "Conexzion Crew llega a 2.500 miembros: gracias por hacerlo posible",
+      "content": "Hace unos meses abrimos este espacio con una idea sencilla: crear un lugar donde preguntar no dé vergüenza y compartir lo que sabes sea parte de la experiencia.\n\nHoy somos 2.500 personas aprendiendo en compañía. Gracias por cada respuesta, cada duda y cada conversación.\n\nPara celebrarlo, esta semana tendremos dos encuentros virtuales y una ronda de presentaciones. ¡Nos vemos en los comentarios!",
+      "createdAt": "2026-12-09T00:35:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-valentina",
+        "user-lucia",
+        "user-diego",
+        "user-sofia"
+      ],
+      "comments": [
+        {
+          "id": "comment-2-1",
+          "authorId": "user-sofia",
+          "content": "Qué alegría ver crecer este espacio. Llegué hace un mes y ya he aprendido muchísimo. ¡Gracias al equipo! 💜",
+          "createdAt": "2026-12-09T01:00:05.137Z",
+          "likes": [
+            "user-mateo",
+            "user-valentina",
+            "user-lucia"
+          ],
+          "replies": []
+        }
+      ]
+    },
+    {
+      "id": "seed-3",
+      "authorId": "user-lucia",
+      "category": "eventos",
+      "title": "Encuentro virtual de creadores · jueves a las 19:00",
+      "content": "El próximo jueves nos encontramos para conversar sobre procesos creativos, bloqueos y esas pequeñas rutinas que nos ayudan a avanzar.\n\nFormato: una hora, cámara opcional y muchas ganas de compartir. Habrá un espacio de preguntas al final.\n\nSi quieres participar, deja un comentario y te enviaré el enlace de la videollamada. También subiremos la grabación a la comunidad.",
+      "createdAt": "2026-12-08T22:30:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-valentina",
+        "user-mateo",
+        "user-diego"
+      ],
+      "comments": [
+        {
+          "id": "comment-3-1",
+          "authorId": "user-diego",
+          "content": "¿La sesión quedará grabada? Me encantaría asistir, pero tengo otra reunión a esa hora.",
+          "createdAt": "2026-12-08T23:25:05.137Z",
+          "likes": [
+            "user-lucia"
+          ],
+          "replies": [
+            {
+              "id": "comment-3-1-1",
+              "authorId": "user-lucia",
+              "content": "¡Sí! La subiremos a la sección de Eventos al día siguiente. Te aviso por aquí.",
+              "createdAt": "2026-12-08T23:41:05.137Z",
+              "likes": [
+                "user-diego"
+              ],
+              "replies": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seed-4",
+      "authorId": "user-diego",
+      "category": "ayuda",
+      "title": "¿Cómo organizan sus notas, ideas y pendientes?",
+      "content": "Estoy intentando salir del caos de tener notas repartidas entre cinco aplicaciones distintas.\n\nMe interesa conocer vuestro sistema: ¿usan una sola herramienta? ¿Papel? ¿Métodos como GTD? ¿Alguna plantilla que les funcione especialmente bien?\n\nBusco algo simple que pueda mantener en el tiempo sin dedicarle más tiempo a organizar que a hacer. Se agradece cualquier consejo.",
+      "createdAt": "2026-12-08T20:35:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-valentina",
+        "user-sofia"
+      ],
+      "comments": []
+    },
+    {
+      "id": "seed-5",
+      "authorId": "user-sofia",
+      "category": "preguntas",
+      "title": "¿Cuál es la mejor forma de empezar con accesibilidad web?",
+      "content": "Quiero incorporar accesibilidad en un proyecto que ya está en marcha, pero no sé por dónde empezar sin abrumarme.\n\n¿Qué revisarían primero? ¿Hay alguna herramienta o lectura que recomienden para alguien que recién comienza?\n\nMi objetivo es que el sitio sea más fácil de usar para todas las personas, no solo cumplir una lista.",
+      "createdAt": "2026-12-08T18:35:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-mateo",
+        "user-lucia",
+        "user-valentina"
+      ],
+      "comments": [
+        {
+          "id": "comment-5-1",
+          "authorId": "user-valentina",
+          "content": "Empieza por lo básico: HTML semántico, contraste suficiente y navegación con teclado. No intentes arreglarlo todo de una vez; revisa una pantalla por semana.",
+          "createdAt": "2026-12-08T19:35:05.137Z",
+          "likes": [
+            "user-sofia",
+            "user-mateo"
+          ],
+          "replies": []
+        }
+      ]
+    },
+    {
+      "id": "seed-6",
+      "authorId": "user-valentina",
+      "category": "recomendaciones",
+      "title": "5 podcasts que me acompañan mientras diseño",
+      "content": "Últimamente me han preguntado mucho qué escucho mientras trabajo. Estos son los cinco que más disfruto ahora mismo:\n\n1. Diseño y café — conversaciones honestas sobre la profesión.\n2. Historias para no dormir — narrativa y creatividad.\n3. Futuro imperfecto — tecnología con mirada humana.\n4. La mesa de los viernes — cultura y recomendaciones.\n5. En voz baja — entrevistas largas y pausadas.\n\n¿Cuál es su favorito? Siempre estoy buscando nuevas recomendaciones.",
+      "createdAt": "2026-12-08T02:35:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-sofia",
+        "user-mateo"
+      ],
+      "comments": [
+        {
+          "id": "comment-6-1",
+          "authorId": "user-sofia",
+          "content": "Añado uno: \"Diseño y café\". Son conversaciones cortitas y perfectas para empezar el día.",
+          "createdAt": "2026-12-08T04:05:05.137Z",
+          "likes": [
+            "user-valentina"
+          ],
+          "replies": []
+        }
+      ]
+    },
+    {
+      "id": "seed-7",
+      "authorId": "user-mateo",
+      "category": "entretenimiento",
+      "title": "Comparte la última serie que te atrapó",
+      "content": "Hace tiempo que no encuentro algo que me enganche de verdad. Me gustan las historias con personajes complejos, no tanto las series de acción sin pausa.\n\n¿Qué han visto últimamente que les haya dejado pensando? Puede ser de cualquier plataforma, incluso de esas que ya nadie recuerda.\n\nLes dejo mi recomendación: una miniserie de cuatro capítulos que me tuvo una semana entera dándole vueltas al final.",
+      "createdAt": "2026-12-07T22:35:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-lucia",
+        "user-diego",
+        "user-valentina"
+      ],
+      "comments": [
+        {
+          "id": "comment-7-1",
+          "authorId": "user-lucia",
+          "content": "Acabo de terminar una que se llama \"La última frontera\". No digo nada más para no hacer spoilers, pero prepárate.",
+          "createdAt": "2026-12-07T23:55:05.137Z",
+          "likes": [
+            "user-mateo",
+            "user-diego"
+          ],
+          "replies": []
+        }
+      ]
+    },
+    {
+      "id": "seed-8",
+      "authorId": "user-lucia",
+      "category": "general",
+      "title": "Presentaciones: cuéntanos quién eres en tres líneas",
+      "content": "Hace poco hemos recibido muchas personas nuevas, así que me pareció lindo abrir un espacio para presentarnos.\n\nYo empiezo: soy ilustradora, vivo cerca del mar y paso demasiado tiempo pensando en paletas de color. Llegué aquí buscando una comunidad más humana para hablar de procesos creativos.\n\n¿Y tú? ¿Qué te trajo a Conexzion Crew?",
+      "createdAt": "2026-12-07T01:35:05.137Z",
+      "updatedAt": null,
+      "likes": [
+        "user-valentina",
+        "user-mateo",
+        "user-sofia"
+      ],
+      "comments": []
+    }
+  ]
+}

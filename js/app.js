@@ -32,6 +32,13 @@
 
   const SEED_VERSION = '2026-12-08-v1';
 
+  // API de publicaciones. El servidor local (server.py) guarda los datos en
+  // data/posts.json; LocalStorage se usa como caché de lectura.
+  const POSTS_API_PATH = '/api/posts';
+  let postsServerState = 'unknown';
+  let postsSaveChain = Promise.resolve();
+  let localOnlyWarningShown = false;
+
   // Cuenta de administración solicitada para la demo local.
   const ADMIN_ACCOUNT = {
     id: 'user-sanko',
@@ -275,8 +282,148 @@
     return Array.isArray(posts) ? posts : [];
   }
 
-  function savePosts(posts, options) {
+  function savePostsLocal(posts, options) {
     return writeStorage(STORAGE_KEYS.posts, posts, options);
+  }
+
+  function postsServerSupported() {
+    return typeof window.fetch === 'function' && window.location.protocol !== 'file:';
+  }
+
+  function readRawStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (error) {
+      console.warn('No se pudo leer la caché de publicaciones.', error);
+      return null;
+    }
+  }
+
+  function restoreRawStorage(key, raw) {
+    try {
+      if (raw === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, raw);
+    } catch (error) {
+      console.warn('No se pudo restaurar la caché de publicaciones.', error);
+    }
+  }
+
+  function warnLocalOnly(options = {}) {
+    if (localOnlyWarningShown || options.silent) return;
+    localOnlyWarningShown = true;
+    toast(
+      'No se pudo conectar con el servidor. Las publicaciones se guardarán solo en este navegador.',
+      'warning',
+      'Modo local'
+    );
+  }
+
+  async function fetchPostsFromServer() {
+    const response = await fetch(POSTS_API_PATH, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (!response.ok) throw new Error(`El servidor respondió ${response.status}.`);
+    const payload = await response.json();
+    if (!payload || !Array.isArray(payload.posts)) {
+      throw new Error('El servidor devolvió una respuesta inválida.');
+    }
+    return payload;
+  }
+
+  async function pushPostsToServer(posts) {
+    const response = await fetch(POSTS_API_PATH, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ posts })
+    });
+    if (!response.ok) {
+      let message = `El servidor respondió ${response.status}.`;
+      try {
+        const payload = await response.json();
+        if (payload && payload.error) message = payload.error;
+      } catch (error) {
+        // La respuesta de error no tiene por qué ser JSON.
+      }
+      throw new Error(message);
+    }
+    return true;
+  }
+
+  async function hydratePostsFromServer() {
+    if (!postsServerSupported()) {
+      postsServerState = 'unsupported';
+      return { ok: false, reason: 'unsupported' };
+    }
+    try {
+      const payload = await fetchPostsFromServer();
+      postsServerState = 'online';
+      if (payload.exists) {
+        // El servidor es la fuente de verdad: reemplazamos la caché local.
+        savePostsLocal(Array.isArray(payload.posts) ? payload.posts : [], { silent: true });
+        return { ok: true, source: 'server', count: payload.posts.length };
+      }
+      // Primera ejecución: subimos las publicaciones de demostración.
+      const localPosts = getPosts();
+      await pushPostsToServer(localPosts);
+      return { ok: true, source: 'local-seed', count: localPosts.length };
+    } catch (error) {
+      postsServerState = 'offline';
+      console.warn('No se pudieron cargar las publicaciones del servidor.', error);
+      return { ok: false, reason: 'offline', error };
+    }
+  }
+
+  async function performPostsSave(posts, options = {}) {
+    const list = Array.isArray(posts) ? posts : [];
+
+    if (!postsServerSupported()) {
+      const saved = savePostsLocal(list, { ...options, silent: true });
+      if (saved) warnLocalOnly(options);
+      else if (!options.silent) {
+        toast('No se pudieron guardar las publicaciones en este navegador.', 'error');
+      }
+      return saved;
+    }
+
+    const previous = readRawStorage(STORAGE_KEYS.posts);
+    const cached = savePostsLocal(list, { ...options, silent: true });
+    if (!cached) {
+      if (!options.silent) {
+        toast('No hay espacio local para actualizar las publicaciones.', 'error');
+      }
+      return false;
+    }
+
+    try {
+      await pushPostsToServer(list);
+      postsServerState = 'online';
+      return true;
+    } catch (error) {
+      // Si el servidor falla, dejamos la caché como estaba para no mostrar
+      // cambios que no se han guardado de verdad.
+      restoreRawStorage(STORAGE_KEYS.posts, previous);
+      postsServerState = 'offline';
+      console.error('No se pudieron guardar las publicaciones en el servidor.', error);
+      if (!options.silent) {
+        toast(
+          'No se pudo guardar en el servidor. Comprueba que server.py esté en marcha.',
+          'error',
+          'Servidor no disponible'
+        );
+      }
+      return false;
+    }
+  }
+
+  function savePosts(posts, options = {}) {
+    // Serializamos las escrituras para que dos acciones rápidas no se pisen.
+    const operation = postsSaveChain
+      .catch(() => {})
+      .then(() => performPostsSave(posts, options));
+    postsSaveChain = operation.catch(() => {});
+    return operation;
   }
 
   function getCategory(id) {
@@ -1680,7 +1827,7 @@
       saveUsers(users);
 
       if (!storedPosts.length) {
-        savePosts(seedPosts());
+        savePostsLocal(seedPosts());
       }
 
       const notifications = [
@@ -1724,7 +1871,7 @@
     }
 
     if (!seedState && !storedPosts.length && storedUsers.some((user) => user.id === 'user-valentina')) {
-      savePosts(seedPosts());
+      savePostsLocal(seedPosts());
       writeStorage(STORAGE_KEYS.seed, { version: SEED_VERSION, seededAt: new Date().toISOString() });
     }
   }
@@ -1735,6 +1882,14 @@
 
   async function bootstrap() {
     seedData();
+    const hydration = await hydratePostsFromServer();
+    if (!hydration.ok) {
+      const message =
+        hydration.reason === 'unsupported'
+          ? 'Abre el foro con «python3 server.py 8000» para guardar las publicaciones en el servidor.'
+          : 'No se pudo conectar con el servidor. Inicia «python3 server.py 8000» para guardar las publicaciones.';
+      toast(message, 'error', 'Servidor no disponible');
+    }
     renderHeader();
     renderSidebar();
     initGlobalEvents();
@@ -1778,6 +1933,9 @@
   Forum.getUserByUsername = getUserByUsername;
   Forum.getPosts = getPosts;
   Forum.savePosts = savePosts;
+  Forum.savePostsLocal = savePostsLocal;
+  Forum.hydratePosts = hydratePostsFromServer;
+  Forum.postsServerState = () => postsServerState;
   Forum.getCategory = getCategory;
 
   Forum.getCurrentUser = getCurrentUser;
