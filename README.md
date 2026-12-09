@@ -80,25 +80,6 @@ Para detener el servidor, pulsa `Ctrl + C` en la terminal.
 
 No hay que instalar paquetes ni ejecutar `npm install`.
 
-## Cuenta de demostración
-
-```text
-Correo:     demo@conexzion.local
-Contraseña: Demo1234!
-Usuario:    @valen
-```
-
-La página de inicio de sesión incluye el botón **«Usar esta cuenta»** para rellenar los datos automáticamente. También puedes crear una cuenta nueva desde `register.html`.
-
-## Cuenta de administración
-
-```text
-Usuario:    @sanko
-Nombre:     Sanko
-Correo:     jahlice.selector@gmail.com
-Contraseña: Rockshock00123
-Rol:        Administrador/a
-```
 
 La cuenta se crea automáticamente al cargar la aplicación, incluso si ya existían datos guardados de una versión anterior. Se puede entrar con el correo o con el usuario `sanko`.
 
