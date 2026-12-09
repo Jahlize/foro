@@ -26,6 +26,7 @@
     session: 'nexo.session.v1',
     seed: 'nexo.seed.v1',
     migrations: 'nexo.migrations.v1',
+    drafts: 'nexo.drafts.v1',
     flash: 'nexo.flash.v1'
   };
 
@@ -223,14 +224,21 @@
     }
   }
 
-  function writeStorage(key, value) {
-    if (!storageAvailable()) return false;
+  function writeStorage(key, value, options = {}) {
+    if (!storageAvailable()) {
+      if (!options.silent) {
+        toast('No se pudo guardar la información. Revisa el espacio disponible.', 'error');
+      }
+      return false;
+    }
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
       return true;
     } catch (error) {
       console.error(`No se pudo guardar ${key}`, error);
-      toast('No se pudo guardar la información. Revisa el espacio disponible.', 'error');
+      if (!options.silent) {
+        toast('No se pudo guardar la información. Revisa el espacio disponible.', 'error');
+      }
       return false;
     }
   }
@@ -267,8 +275,8 @@
     return Array.isArray(posts) ? posts : [];
   }
 
-  function savePosts(posts) {
-    return writeStorage(STORAGE_KEYS.posts, posts);
+  function savePosts(posts, options) {
+    return writeStorage(STORAGE_KEYS.posts, posts, options);
   }
 
   function getCategory(id) {

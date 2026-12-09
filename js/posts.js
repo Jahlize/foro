@@ -41,6 +41,8 @@
   let pendingPostImages = [];
   let composerToken = 0;
   let postImagesProcessing = false;
+  let draftTimer = null;
+  const DRAFT_DEBOUNCE = 500;
 
   let eventsBound = false;
 
@@ -58,7 +60,10 @@
 
   function canManagePost(post) {
     const user = currentUser();
-    return Boolean(user && post && post.authorId === user.id);
+    if (!user || !post) return false;
+    // El autor gestiona sus publicaciones y el administrador puede moderar
+    // las de cualquier miembro.
+    return post.authorId === user.id || user.role === 'admin';
   }
 
   function commentCount(post) {
@@ -1093,7 +1098,10 @@
     if (!confirmed) return;
     const index = ref.siblings.indexOf(ref.comment);
     if (index >= 0) ref.siblings.splice(index, 1);
-    Forum.savePosts(posts);
+    if (!Forum.savePosts(posts)) {
+      Forum.toast('No se pudo eliminar el comentario. Revisa el espacio disponible.', 'error');
+      return;
+    }
     updateCommentCounters(post);
     renderRightRail();
     renderPostDetail(post.id);
@@ -1117,7 +1125,11 @@
     if (!confirmed) return;
 
     const posts = Forum.getPosts().filter((item) => item.id !== postId);
-    Forum.savePosts(posts);
+    if (!Forum.savePosts(posts)) {
+      Forum.toast('No se pudo eliminar la publicación. Revisa el espacio disponible.', 'error');
+      return;
+    }
+    removeDraftsForPost(postId);
     if (state.openPostId === postId) {
       state.openPostId = null;
       closePostModal();
@@ -1191,6 +1203,199 @@
 
   function clearComposerErrors() {
     setComposerError('');
+  }
+
+  /* ------------------------------------------------------------------------
+     Borradores automáticos del compositor
+     ------------------------------------------------------------------------ */
+
+  function draftsStore() {
+    const stored = Forum.storage.read(Forum.storageKeys.drafts, {});
+    return stored && typeof stored === 'object' ? stored : {};
+  }
+
+  function writeDrafts(drafts) {
+    // El autoguardado nunca debe interrumpir la escritura con avisos: si falla,
+    // el compositor conserva lo escrito y se avisa al intentar publicar.
+    return Forum.storage.write(Forum.storageKeys.drafts, drafts, { silent: true });
+  }
+
+  function composerTarget() {
+    return document.getElementById('post-id')?.value || 'new';
+  }
+
+  function getComposerDraft(userId, target) {
+    const bucket = draftsStore()[userId];
+    if (!bucket || typeof bucket !== 'object') return null;
+    return bucket[target] || null;
+  }
+
+  function removeComposerDraft(userId, target) {
+    const drafts = draftsStore();
+    if (!drafts[userId] || !drafts[userId][target]) return;
+    delete drafts[userId][target];
+    if (!Object.keys(drafts[userId]).length) delete drafts[userId];
+    writeDrafts(drafts);
+  }
+
+  function removeDraftsForPost(postId) {
+    const drafts = draftsStore();
+    let changed = false;
+    Object.keys(drafts).forEach((userId) => {
+      const bucket = drafts[userId];
+      if (!bucket || typeof bucket !== 'object' || !bucket[postId]) return;
+      delete bucket[postId];
+      changed = true;
+      if (!Object.keys(bucket).length) delete drafts[userId];
+    });
+    if (changed) writeDrafts(drafts);
+  }
+
+  function composerSnapshot() {
+    const form = document.getElementById('post-form');
+    if (!form) return null;
+    return {
+      title: form.querySelector('[name="title"]')?.value || '',
+      category: form.querySelector('[name="category"]')?.value || '',
+      content: form.querySelector('[name="content"]')?.value || '',
+      embeds: form.querySelector('[name="embeds"]')?.value || '',
+      images: pendingPostImages.slice(),
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function isDraftMeaningful(draft) {
+    if (!draft) return false;
+    return Boolean(
+      String(draft.title || '').trim() ||
+      String(draft.content || '').trim() ||
+      String(draft.embeds || '').trim() ||
+      (Array.isArray(draft.images) && draft.images.length)
+    );
+  }
+
+  function setDraftNote(message, tone = 'saved', options = {}) {
+    const note = document.getElementById('composer-draft');
+    if (!note) return;
+    const status = note.querySelector('[data-draft-status]');
+    if (!message) {
+      note.hidden = true;
+      return;
+    }
+    note.hidden = false;
+    note.dataset.tone = tone;
+    if (status) status.textContent = message;
+    const discard = note.querySelector('[data-action="discard-draft"]');
+    if (discard) discard.hidden = options.discardable === false;
+  }
+
+  function pruneComposerDrafts(bucket) {
+    const entries = Object.entries(bucket || {});
+    if (entries.length <= 10) return;
+    entries
+      .sort((a, b) => String(b[1]?.updatedAt || '').localeCompare(String(a[1]?.updatedAt || '')))
+      .slice(10)
+      .forEach(([target]) => delete bucket[target]);
+  }
+
+  function saveComposerDraft() {
+    const user = currentUser();
+    const form = document.getElementById('post-form');
+    if (!user || !form) return false;
+    const target = composerTarget();
+    const snapshot = composerSnapshot();
+    if (!snapshot) return false;
+
+    if (!isDraftMeaningful(snapshot)) {
+      removeComposerDraft(user.id, target);
+      setDraftNote('');
+      return true;
+    }
+
+    const drafts = draftsStore();
+    if (!drafts[user.id] || typeof drafts[user.id] !== 'object') drafts[user.id] = {};
+    drafts[user.id][target] = snapshot;
+    pruneComposerDrafts(drafts[user.id]);
+    let saved = writeDrafts(drafts);
+
+    // Si las imágenes ocupan demasiado, guardamos el texto y avisamos de que
+    // las imágenes no se podrán recuperar al recargar.
+    if (!saved && snapshot.images.length) {
+      drafts[user.id][target] = { ...snapshot, images: [], imagesOmitted: true };
+      saved = writeDrafts(drafts);
+      if (saved) {
+        setDraftNote('Borrador guardado sin imágenes: no hay espacio suficiente para conservarlas.', 'warning');
+        return true;
+      }
+    }
+
+    if (saved) {
+      setDraftNote('Borrador guardado automáticamente.');
+    } else {
+      setDraftNote('No se pudo guardar el borrador. Revisa el espacio disponible.', 'warning');
+    }
+    return saved;
+  }
+
+  function scheduleComposerDraft() {
+    clearTimeout(draftTimer);
+    const snapshot = composerSnapshot();
+    if (snapshot && isDraftMeaningful(snapshot)) {
+      setDraftNote('Guardando borrador…', 'saving', { discardable: false });
+    }
+    draftTimer = setTimeout(saveComposerDraft, DRAFT_DEBOUNCE);
+  }
+
+  function flushComposerDraft() {
+    const modal = document.getElementById('composer-modal');
+    if (!modal || modal.hidden) return;
+    clearTimeout(draftTimer);
+    saveComposerDraft();
+  }
+
+  function restoreComposerDraft(draft) {
+    const form = document.getElementById('post-form');
+    if (!form || !draft) return;
+    const title = form.querySelector('[name="title"]');
+    const category = form.querySelector('[name="category"]');
+    const content = form.querySelector('[name="content"]');
+    const embeds = form.querySelector('[name="embeds"]');
+    if (title) title.value = draft.title || '';
+    if (content) content.value = draft.content || '';
+    if (embeds) embeds.value = draft.embeds || '';
+    if (category) {
+      category.value = Forum.categories.some((item) => item.id === draft.category) ? draft.category : '';
+    }
+    pendingPostImages = Array.isArray(draft.images)
+      ? draft.images.filter((src) => typeof src === 'string').slice(0, POST_MEDIA_CONFIG.maxImages)
+      : [];
+    renderComposerMedia();
+    updateComposerCounters();
+    setDraftNote(
+      draft.imagesOmitted
+        ? 'Borrador restaurado sin imágenes por falta de espacio. Vuelve a añadirlas antes de publicar.'
+        : 'Borrador restaurado automáticamente. Puedes seguir donde lo dejaste.',
+      draft.imagesOmitted ? 'warning' : 'restored'
+    );
+  }
+
+  function discardComposerDraft() {
+    const user = currentUser();
+    if (!user) return;
+    clearTimeout(draftTimer);
+    const postId = composerTarget();
+    removeComposerDraft(user.id, postId);
+    const form = document.getElementById('post-form');
+    if (!form) return;
+    const post = postId !== 'new' ? getPost(postId) : null;
+    form.querySelector('[name="title"]').value = post ? post.title : '';
+    form.querySelector('[name="category"]').value = post ? post.category : '';
+    form.querySelector('[name="content"]').value = post ? post.content : '';
+    resetComposerMedia(post);
+    updateComposerCounters();
+    clearComposerErrors();
+    setDraftNote('');
+    Forum.toast('Borrador descartado.', 'success');
   }
 
   function renderEmbedPreview() {
@@ -1275,6 +1480,7 @@
     if (!Number.isInteger(position) || position < 0 || position >= pendingPostImages.length) return;
     pendingPostImages.splice(position, 1);
     renderComposerMedia();
+    scheduleComposerDraft();
   }
 
   async function optimizePostImage(file) {
@@ -1356,6 +1562,7 @@
         postImagesProcessing = false;
         renderComposerMedia();
         updateComposerBusy();
+        scheduleComposerDraft();
         if (added) {
           Forum.toast(
             added === 1
@@ -1371,12 +1578,13 @@
   function openComposer(post = null) {
     if (!Forum.requireAuth('Inicia sesión para crear una publicación.')) return;
     if (post && !canManagePost(post)) {
-      Forum.toast('Solo puedes editar tus propias publicaciones.', 'error');
+      Forum.toast('No tienes permiso para editar esta publicación.', 'error');
       return;
     }
     const modal = document.getElementById('composer-modal');
     const form = document.getElementById('post-form');
     if (!modal || !form) return;
+    clearTimeout(draftTimer);
     populateCategorySelect();
     form.reset();
     clearComposerErrors();
@@ -1398,10 +1606,83 @@
     }
     resetComposerMedia(post);
     updateComposerCounters();
+
+    const user = currentUser();
+    const draft = user ? getComposerDraft(user.id, post ? post.id : 'new') : null;
+    if (draft && isDraftMeaningful(draft)) {
+      restoreComposerDraft(draft);
+    } else {
+      setDraftNote('');
+    }
+
     Forum.openModal(modal);
   }
 
-  function handlePostSubmit(event) {
+  function verifyPostPersisted(post) {
+    if (!post) return false;
+    const stored = Forum.getPosts().find((item) => item.id === post.id);
+    if (!stored) return false;
+    return (
+      stored.title === post.title &&
+      stored.content === post.content &&
+      stored.updatedAt === post.updatedAt
+    );
+  }
+
+  function reencodePostImage(dataUrl, maxSide, quality) {
+    return new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => {
+        try {
+          const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+          const width = Math.max(1, Math.round(image.naturalWidth * scale));
+          const height = Math.max(1, Math.round(image.naturalHeight * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext('2d');
+          context.imageSmoothingEnabled = true;
+          context.imageSmoothingQuality = 'high';
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, width, height);
+          context.drawImage(image, 0, 0, width, height);
+          let result = canvas.toDataURL('image/webp', quality);
+          if (!/^data:image\/webp/i.test(result)) {
+            result = canvas.toDataURL('image/jpeg', quality);
+          }
+          resolve(result);
+        } catch (error) {
+          resolve(dataUrl);
+        }
+      };
+      image.onerror = () => resolve(dataUrl);
+      image.src = dataUrl;
+    });
+  }
+
+  // Guarda la lista de publicaciones y comprueba que la escritura llegó a
+  // LocalStorage. Si no cabe, reduce las imágenes y vuelve a intentarlo.
+  async function persistPosts(posts, targetPost) {
+    const attemptSave = () =>
+      Forum.savePosts(posts, { silent: true }) && verifyPostPersisted(targetPost);
+
+    if (attemptSave()) return true;
+    if (!targetPost || !Array.isArray(targetPost.images) || !targetPost.images.length) return false;
+
+    const attempts = [
+      { maxSide: 1200, quality: 0.72 },
+      { maxSide: 900, quality: 0.58 }
+    ];
+    for (const attempt of attempts) {
+      targetPost.images = await Promise.all(
+        targetPost.images.map((src) => reencodePostImage(src, attempt.maxSide, attempt.quality))
+      );
+      if (attemptSave()) return true;
+    }
+    return false;
+  }
+
+  async function handlePostSubmit(event) {
     event.preventDefault();
     const form = event.target;
     const user = currentUser();
@@ -1468,7 +1749,7 @@
 
     if (postId) {
       const post = posts.find((item) => item.id === postId);
-      if (!post || post.authorId !== user.id) {
+      if (!post || !canManagePost(post)) {
         setComposerError('No tienes permiso para editar esta publicación.');
         return;
       }
@@ -1496,10 +1777,14 @@
       posts.unshift(savedPost);
     }
 
-    if (!Forum.savePosts(posts)) {
+    if (!(await persistPosts(posts, savedPost))) {
       setComposerError('No se pudo guardar la publicación. Prueba con menos imágenes o imágenes más ligeras.');
       return;
     }
+
+    clearTimeout(draftTimer);
+    removeComposerDraft(user.id, postId || 'new');
+    setDraftNote('');
 
     if (postId) {
       Forum.toast('Los cambios se guardaron correctamente.', 'success', 'Publicación actualizada');
@@ -2196,6 +2481,10 @@
           event.preventDefault();
           removePendingPostImage(actionButton.dataset.imageIndex);
           break;
+        case 'discard-draft':
+          event.preventDefault();
+          discardComposerDraft();
+          break;
         case 'open-image':
           event.preventDefault();
           openImageLightbox(postId, actionButton.dataset.imageIndex);
@@ -2315,12 +2604,14 @@
         const form = document.getElementById('post-form');
         if (form) form.querySelectorAll('.is-invalid').forEach((input) => input.classList.remove('is-invalid'));
         clearComposerErrors();
+        scheduleComposerDraft();
       }
       if (event.target.matches('#post-embeds')) {
         renderEmbedPreview();
         event.target.classList.remove('is-invalid');
         const error = document.getElementById('composer-error');
         if (error) error.hidden = true;
+        scheduleComposerDraft();
       }
       if (event.target.matches('#profile-edit-form [name="bio"]')) {
         const count = document.getElementById('bio-count');
@@ -2341,6 +2632,10 @@
         handlePostImageChange(event.target);
         return;
       }
+      if (event.target.matches('#post-category')) {
+        scheduleComposerDraft();
+        return;
+      }
       if (event.target.matches('[data-image-upload]')) {
         handleProfileImageChange(event.target);
         return;
@@ -2354,6 +2649,11 @@
       if (event.key === 'Escape' && document.body.classList.contains('drawer-open')) {
         Forum.setDrawer(false);
       }
+    });
+
+    window.addEventListener('pagehide', flushComposerDraft);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushComposerDraft();
     });
   }
 

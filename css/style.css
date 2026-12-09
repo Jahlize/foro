@@ -4756,6 +4756,53 @@ select.input {
   font-weight: 700;
 }
 
+.composer-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 9px 12px;
+  border: 1px solid rgba(108, 92, 231, 0.22);
+  border-radius: 11px;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.composer-draft[data-tone="restored"] {
+  border-color: rgba(14, 165, 233, 0.28);
+  color: #075985;
+  background: rgba(14, 165, 233, 0.09);
+}
+
+.composer-draft[data-tone="warning"] {
+  border-color: #f0dfa8;
+  color: #7c5c12;
+  background: var(--warning-soft);
+}
+
+.composer-draft-status {
+  flex: 1 1 190px;
+}
+
+.composer-draft-discard {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.composer-draft-discard:hover {
+  opacity: 0.72;
+}
+
 .post-image-previews {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
